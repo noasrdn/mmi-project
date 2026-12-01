@@ -1,0 +1,13 @@
+import { getDomaines } from "@/lib/data";
+import Formulaire from "./formulaire";
+
+export default async function PageSoumettre() {
+  const domaines = await getDomaines();
+
+  return (
+    <main>
+      <h1>Soumettre un projet</h1>
+      <Formulaire domaines={domaines} />
+    </main>
+  );
+}
