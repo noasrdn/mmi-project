@@ -8,7 +8,12 @@ export type Auteur = {
   id: string;
   prenom: string;
   nom: string;
+  email: string;
+  role: "ETUDIANT" | "ADMIN";
   verifie: boolean;
+  banniere?: string; // URL de l'image de bannière
+  photo?: string; // URL de la photo de profil
+  creeLe: string;
   iut: Iut;
 };
 
@@ -58,9 +63,36 @@ const iuts: Iut[] = [
 ];
 
 const auteurs: Auteur[] = [
-  { id: "u1", prenom: "Camille", nom: "Martin", verifie: true, iut: iuts[0] },
-  { id: "u2", prenom: "Lucas", nom: "Bernard", verifie: true, iut: iuts[1] },
-  { id: "u3", prenom: "Inès", nom: "Petit", verifie: false, iut: iuts[2] },
+  {
+    id: "u1",
+    prenom: "Camille",
+    nom: "Martin",
+    email: "camille.martin@exemple.fr",
+    role: "ETUDIANT",
+    verifie: true,
+    creeLe: "2025-09-15",
+    iut: iuts[0],
+  },
+  {
+    id: "u2",
+    prenom: "Lucas",
+    nom: "Bernard",
+    email: "lucas.bernard@exemple.fr",
+    role: "ETUDIANT",
+    verifie: true,
+    creeLe: "2025-10-02",
+    iut: iuts[1],
+  },
+  {
+    id: "u3",
+    prenom: "Inès",
+    nom: "Petit",
+    email: "ines.petit@exemple.fr",
+    role: "ETUDIANT",
+    verifie: false,
+    creeLe: "2026-01-20",
+    iut: iuts[2],
+  },
 ];
 
 const projets: Projet[] = [
@@ -118,7 +150,26 @@ const projets: Projet[] = [
   },
 ];
 
+// Favoris : utilisateurId -> ids des projets mis en favori
+const favoris: Record<string, string[]> = {
+  u1: ["borne-musee", "clip-complexe-nautique"],
+};
+
 // ---------- Fonctions de lecture (toutes async) ----------
+
+// TODO S5 : renvoyer l'utilisateur de la session (cookie) au lieu de Camille
+export async function getUtilisateurConnecte(): Promise<Auteur | null> {
+  return auteurs[0];
+}
+
+export async function getProjetsParAuteur(auteurId: string): Promise<Projet[]> {
+  return projets.filter((p) => p.auteur.id === auteurId);
+}
+
+export async function getFavoris(utilisateurId: string): Promise<Projet[]> {
+  const ids = favoris[utilisateurId] ?? [];
+  return projets.filter((p) => ids.includes(p.id));
+}
 
 export async function getProjets(filtres: Filtres = {}): Promise<Projet[]> {
   const recherche = filtres.recherche?.trim().toLowerCase();
