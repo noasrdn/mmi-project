@@ -3,38 +3,51 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { creerProjet } from "@/lib/data";
-import { projetSchema, type ProjectActionState } from "@/lib/schemas";
+import { projetSchema, type ProjetFormulaire } from "@/lib/schemas";
 
-export async function submitProject(
-  _etat: ProjectActionState,
+export type EtatFormulaire = {
+  erreurs?: Partial<Record<keyof ProjetFormulaire, string[]>>;
+  valeurs?: Record<string, string>;
+};
+
+function valeurTexte(value: FormDataEntryValue | null): string {
+  return typeof value === "string" ? value : "";
+}
+
+export async function soumettreProjet(
+  _etat: EtatFormulaire,
   formData: FormData,
-): Promise<ProjectActionState> {
+): Promise<EtatFormulaire> {
   // TODO S5 : vérifier la session et le rôle avant toute écriture.
 
-  const resultat = projetSchema.safeParse({
-    title: String(formData.get("title") ?? ""),
-    description: String(formData.get("description") ?? ""),
-    year: String(formData.get("year") ?? ""),
-    domain: String(formData.get("domain") ?? ""),
-    demoUrl: String(formData.get("demoUrl") ?? ""),
-    codeUrl: String(formData.get("codeUrl") ?? ""),
-    commentsEnabled: formData.get("commentsEnabled") === "on",
-  });
+  const brut = {
+    titre: formData.get("titre"),
+    description: formData.get("description"),
+    domaineId: formData.get("domaineId"),
+    annee: formData.get("annee"),
+    lienDemo: formData.get("lienDemo"),
+    lienCode: formData.get("lienCode"),
+    commentairesActifs: formData.get("commentairesActifs"),
+  };
+
+  const resultat = projetSchema.safeParse(brut);
 
   if (!resultat.success) {
-    return { errors: resultat.error.flatten().fieldErrors };
+    return {
+      erreurs: resultat.error.flatten().fieldErrors,
+      valeurs: {
+        titre: valeurTexte(brut.titre),
+        description: valeurTexte(brut.description),
+        domaineId: valeurTexte(brut.domaineId),
+        annee: valeurTexte(brut.annee),
+        lienDemo: valeurTexte(brut.lienDemo),
+        lienCode: valeurTexte(brut.lienCode),
+        commentairesActifs: brut.commentairesActifs === "on" ? "on" : "",
+      },
+    };
   }
 
-  const d = resultat.data;
-  const projet = await creerProjet({
-    titre: d.title,
-    description: d.description,
-    annee: d.year,
-    domaine: d.domain,
-    lienDemo: d.demoUrl,
-    lienCode: d.codeUrl,
-    commentairesActifs: d.commentsEnabled,
-  });
+  const projet = await creerProjet(resultat.data);
 
   revalidatePath("/");
   redirect(`/projets/${projet.id}`);

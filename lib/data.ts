@@ -43,12 +43,11 @@ export type Filtres = {
   recherche?: string;
 };
 
-const domaines: Domaine[] = [
-  { id: "design", nom: "Design graphique" },
+export const domaines: Domaine[] = [
   { id: "web", nom: "Développement web" },
+  { id: "design", nom: "Design / UX" },
   { id: "video", nom: "Audiovisuel" },
-  { id: "communication", nom: "Communication" },
-  { id: "autre", nom: "Autre" },
+  { id: "3d", nom: "3D / Motion" },
 ];
 
 const iuts: Iut[] = [
@@ -75,7 +74,7 @@ const projets: Projet[] = [
     commentairesActifs: true,
     projetDuMois: true,
     auteur: auteurs[0],
-    domaine: domaines[1],
+    domaine: domaines[3],
     medias: [
       { id: "m1", url: "/medias/solaire-1.jpg", type: "IMAGE" },
       { id: "m2", url: "/medias/solaire-2.mp4", type: "VIDEO" },
@@ -99,7 +98,7 @@ const projets: Projet[] = [
     commentairesActifs: true,
     projetDuMois: false,
     auteur: auteurs[1],
-    domaine: domaines[0],
+    domaine: domaines[1],
     medias: [{ id: "m3", url: "/medias/borne-1.jpg", type: "IMAGE" }],
     commentaires: [],
   },
@@ -154,14 +153,14 @@ export type NouveauProjet = {
   titre: string;
   description: string;
   annee: number;
-  domaine: string; // nom du domaine, ex. "Audiovisuel"
+  domaineId: string;
   lienDemo?: string;
   lienCode?: string;
   commentairesActifs: boolean;
 };
 
 export async function creerProjet(donnees: NouveauProjet): Promise<Projet> {
-  const domaine = domaines.find((d) => d.nom === donnees.domaine);
+  const domaine = domaines.find((d) => d.id === donnees.domaineId);
   if (!domaine) throw new Error("Domaine inconnu");
 
   const slug = donnees.titre
