@@ -1,8 +1,19 @@
-// Données factices. En S5, chaque fonction exportée sera remplacée
-// par une requête Prisma, sans changer sa signature.
 
-export type Domaine = { id: string; nom: string };
-export type Iut = { id: string; nom: string; ville: string };
+import { db } from "@/lib/db";
+import type { Prisma } from "@/app/generated/prisma/client";
+
+// ---------- Types utilisés par les composants ----------
+
+export type Domaine = {
+  id: string;
+  nom: string;
+};
+
+export type Iut = {
+  id: string;
+  nom: string;
+  ville: string;
+};
 
 export type Auteur = {
   id: string;
@@ -12,7 +23,11 @@ export type Auteur = {
   iut: Iut;
 };
 
-export type Media = { id: string; url: string; type: "IMAGE" | "VIDEO" };
+export type Media = {
+  id: string;
+  url: string;
+  type: "IMAGE" | "VIDEO";
+};
 
 export type Commentaire = {
   id: string;
@@ -43,149 +58,166 @@ export type Filtres = {
   recherche?: string;
 };
 
-const domaines: Domaine[] = [
-  { id: "design", nom: "Design graphique" },
-  { id: "web", nom: "Développement web" },
-  { id: "video", nom: "Audiovisuel" },
-  { id: "communication", nom: "Communication" },
-  { id: "autre", nom: "Autre" },
-];
+// ---------- Relations Prisma ----------
 
-const iuts: Iut[] = [
-  { id: "dijon", nom: "IUT de Dijon", ville: "Dijon" },
-  { id: "toulouse", nom: "IUT de Toulouse", ville: "Toulouse" },
-  { id: "lyon", nom: "IUT Lyon 1", ville: "Lyon" },
-];
-
-const auteurs: Auteur[] = [
-  { id: "u1", prenom: "Camille", nom: "Martin", verifie: true, iut: iuts[0] },
-  { id: "u2", prenom: "Lucas", nom: "Bernard", verifie: true, iut: iuts[1] },
-  { id: "u3", prenom: "Inès", nom: "Petit", verifie: false, iut: iuts[2] },
-];
-
-const projets: Projet[] = [
-  {
-    id: "systeme-solaire-3d",
-    titre: "Système solaire en 3D",
-    description:
-      "Visite interactive du système solaire avec Three.js : orbites animées, textures des planètes et fiches d'information au clic.",
-    annee: 2026,
-    lienDemo: "https://exemple.fr/solaire",
-    lienCode: "https://github.com/exemple/solaire",
-    commentairesActifs: true,
-    projetDuMois: true,
-    auteur: auteurs[0],
-    domaine: domaines[1],
-    medias: [
-      { id: "m1", url: "/medias/solaire-1.jpg", type: "IMAGE" },
-      { id: "m2", url: "/medias/solaire-2.mp4", type: "VIDEO" },
-    ],
-    commentaires: [
-      {
-        id: "c1",
-        contenu: "Les orbites sont superbes, bravo !",
-        auteur: "Lucas",
-        creeLe: "2026-11-20",
+const includeProjet = {
+  auteur: {
+    include: {
+      iut: true,
+    },
+  },
+  domaine: true,
+  medias: {
+    orderBy: {
+      ordre: "asc",
+    },
+  },
+  commentaires: {
+    include: {
+      auteur: {
+        select: {
+          prenom: true,
+          nom: true,
+        },
       },
-    ],
+    },
+    orderBy: {
+      creeLe: "desc",
+    },
   },
-  {
-    id: "borne-musee",
-    titre: "Borne interactive de musée",
-    description:
-      "Borne à deux écrans pour un musée fictif, autour d'une œuvre majeure : parcours de visite, contenus audio et anecdotes.",
-    annee: 2026,
-    lienDemo: "https://exemple.fr/borne",
-    commentairesActifs: true,
-    projetDuMois: false,
-    auteur: auteurs[1],
-    domaine: domaines[0],
-    medias: [{ id: "m3", url: "/medias/borne-1.jpg", type: "IMAGE" }],
-    commentaires: [],
-  },
-  {
-    id: "clip-complexe-nautique",
-    titre: "Clip d'ouverture d'un complexe nautique",
-    description:
-      "Clip promotionnel pour l'ouverture d'un complexe nautique : tournage, montage et étalonnage.",
-    annee: 2025,
-    commentairesActifs: false,
-    projetDuMois: false,
-    auteur: auteurs[2],
-    domaine: domaines[2],
-    medias: [{ id: "m4", url: "/medias/clip-1.mp4", type: "VIDEO" }],
-    commentaires: [],
-  },
-];
+} satisfies Prisma.ProjetInclude;
 
-// ---------- Fonctions de lecture (toutes async) ----------
+type ProjetAvecRelations = Prisma.ProjetGetPayload<{
+  include: typeof includeProjet;
+}>;
 
-export async function getProjets(filtres: Filtres = {}): Promise<Projet[]> {
-  const recherche = filtres.recherche?.trim().toLowerCase();
+// ---------- Conversion des données ----------
 
-  return projets.filter((p) => {
-    if (filtres.iut && p.auteur.iut.id !== filtres.iut) return false;
-    if (filtres.domaine && p.domaine.id !== filtres.domaine) return false;
-    if (filtres.annee && p.annee !== filtres.annee) return false;
-    if (recherche && !p.titre.toLowerCase().includes(recherche)) return false;
-    return true;
+function formaterProjet(projet: ProjetAvecRelations): Projet {
+  return {
+    id: projet.id,
+    titre: projet.titre,
+    description: projet.description,
+    annee: projet.annee,
+    lienDemo: projet.lienDemo ?? undefined,
+    lienCode: projet.lienCode ?? undefined,
+    commentairesActifs: projet.commentairesActifs,
+    projetDuMois: projet.projetDuMois,
+
+    auteur: {
+      id: projet.auteur.id,
+      prenom: projet.auteur.prenom,
+      nom: projet.auteur.nom,
+      verifie: projet.auteur.verifie,
+      iut: {
+        id: projet.auteur.iut.id,
+        nom: projet.auteur.iut.nom,
+        ville: projet.auteur.iut.ville,
+      },
+    },
+
+    domaine: {
+      id: projet.domaine.id,
+      nom: projet.domaine.nom,
+    },
+
+    medias: projet.medias.map((media) => ({
+      id: media.id,
+      url: media.url,
+      type: media.type,
+    })),
+
+    commentaires: projet.commentaires.map((commentaire) => ({
+      id: commentaire.id,
+      contenu: commentaire.contenu,
+      auteur: `${commentaire.auteur.prenom} ${commentaire.auteur.nom}`,
+      creeLe: commentaire.creeLe.toISOString(),
+    })),
+  };
+}
+
+// ---------- Lectures depuis PostgreSQL ----------
+
+export async function getProjets(
+  filtres: Filtres = {},
+): Promise<Projet[]> {
+  const recherche = filtres.recherche?.trim();
+
+  const projets = await db.projet.findMany({
+    where: {
+      ...(filtres.iut
+        ? {
+            auteur: {
+              iutId: filtres.iut,
+            },
+          }
+        : {}),
+
+      ...(filtres.domaine
+        ? {
+            domaineId: filtres.domaine,
+          }
+        : {}),
+
+      ...(filtres.annee
+        ? {
+            annee: filtres.annee,
+          }
+        : {}),
+
+      ...(recherche
+        ? {
+            titre: {
+              contains: recherche,
+              mode: "insensitive",
+            },
+          }
+        : {}),
+    },
+    include: includeProjet,
+    orderBy: {
+      creeLe: "desc",
+    },
   });
+
+  return projets.map(formaterProjet);
 }
 
 export async function getProjet(id: string): Promise<Projet | null> {
-  return projets.find((p) => p.id === id) ?? null;
+  const projet = await db.projet.findUnique({
+    where: { id },
+    include: includeProjet,
+  });
+
+  return projet ? formaterProjet(projet) : null;
 }
 
 export async function getProjetDuMois(): Promise<Projet | null> {
-  return projets.find((p) => p.projetDuMois) ?? null;
+  const projet = await db.projet.findFirst({
+    where: {
+      projetDuMois: true,
+    },
+    include: includeProjet,
+    orderBy: {
+      creeLe: "desc",
+    },
+  });
+
+  return projet ? formaterProjet(projet) : null;
 }
 
 export async function getDomaines(): Promise<Domaine[]> {
-  return domaines;
+  return db.domaine.findMany({
+    orderBy: {
+      nom: "asc",
+    },
+  });
 }
 
 export async function getIuts(): Promise<Iut[]> {
-  return iuts;
-}
-
-// ---------- Écriture (en mémoire, remplacée par Prisma en S5) ----------
-
-export type NouveauProjet = {
-  titre: string;
-  description: string;
-  annee: number;
-  domaine: string; // nom du domaine, ex. "Audiovisuel"
-  lienDemo?: string;
-  lienCode?: string;
-  commentairesActifs: boolean;
-};
-
-export async function creerProjet(donnees: NouveauProjet): Promise<Projet> {
-  const domaine = domaines.find((d) => d.nom === donnees.domaine);
-  if (!domaine) throw new Error("Domaine inconnu");
-
-  const slug = donnees.titre
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "");
-
-  const projet: Projet = {
-    id: `${slug}-${projets.length + 1}`,
-    titre: donnees.titre,
-    description: donnees.description,
-    annee: donnees.annee,
-    lienDemo: donnees.lienDemo || undefined,
-    lienCode: donnees.lienCode || undefined,
-    commentairesActifs: donnees.commentairesActifs,
-    projetDuMois: false,
-    auteur: auteurs[0], // TODO S5 : utilisateur connecté
-    domaine,
-    medias: [],
-    commentaires: [],
-  };
-
-  projets.push(projet);
-  return projet;
+  return db.iut.findMany({
+    orderBy: {
+      nom: "asc",
+    },
+  });
 }
