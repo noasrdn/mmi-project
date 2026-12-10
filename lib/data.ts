@@ -233,9 +233,10 @@ export async function getIuts(): Promise<Iut[]> {
 
 // ---------- Profil ----------
 
-// TODO S5 : renvoyer l'utilisateur de la session (cookie) au lieu du premier inscrit
+// TODO S5 : renvoyer l'utilisateur de la session (cookie) au lieu du premier étudiant
 export async function getUtilisateurConnecte(): Promise<Utilisateur | null> {
   const utilisateur = await db.utilisateur.findFirst({
+    where: { role: "ETUDIANT" },
     include: { iut: true },
     orderBy: { creeLe: "asc" },
   });
