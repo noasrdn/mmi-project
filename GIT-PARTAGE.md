@@ -63,7 +63,7 @@ git switch Noa                # 5. revenir sur sa branche
 
 ### Étape 5 : prévenir l'autre
 
-Frapper Ayleen au visage et metter la KO à Ayleen : « J'ai mis mes modifs sur main, tu peux les récupérer ».
+Frapper Ayleen au visage et metter la KO : « J'ai mis mes modifs sur main, tu peux les récupérer ».
 
 ---
 
