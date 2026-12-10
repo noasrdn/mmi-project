@@ -7,7 +7,7 @@ import {
   getFavoris,
   getProjetsParAuteur,
   getUtilisateurConnecte,
-  type Auteur,
+  type Utilisateur,
   type Projet,
 } from "@/lib/data";
 
@@ -71,7 +71,7 @@ function EnTeteProfil({
   nbRealisations,
   nbFavoris,
 }: {
-  utilisateur: Auteur;
+  utilisateur: Utilisateur;
   nbRealisations: number;
   nbFavoris: number;
 }) {
