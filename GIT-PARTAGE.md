@@ -59,6 +59,10 @@ git push origin main          # 4. envoyer main sur GitHub
 git switch Noa                # 5. revenir sur sa branche
 ```
 
+Le fichier .env n'es pas envoyé, car Git l'ignore. Ayleen devra donc garder sa propre configuration de base de données.
+
+Quand elle récupérera ces changements, elle devra relancer npm install puis générer le client Prisma (npx prisma generate)
+
 > ⚠️ **Ne pas oublier l'étape 5.** Il ne faut jamais travailler directement sur `main`.
 
 ### Étape 5 : prévenir l'autre
