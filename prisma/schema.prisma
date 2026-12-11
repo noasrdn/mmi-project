@@ -31,6 +31,15 @@ model Utilisateur {
   verifie        Boolean  @default(false)
   banniere       String?
   photo          String?
+  bio            String?  @db.VarChar(160)
+
+  // Réseaux sociaux (URL complètes, facultatives)
+  instagram      String?
+  linkedin       String?
+  github         String?
+  behance        String?
+  siteWeb        String?
+
   iutId          String
   creeLe         DateTime @default(now())
 

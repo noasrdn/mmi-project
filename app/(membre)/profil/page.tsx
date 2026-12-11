@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import CarteProjet from "@/components/CarteProjet";
+import IconesReseaux from "@/components/IconesReseaux";
 import {
   getFavoris,
   getProjetsParAuteur,
@@ -10,6 +11,7 @@ import {
   type Utilisateur,
   type Projet,
 } from "@/lib/data";
+import ModifierProfil from "./ModifierProfil";
 
 export default function PageProfil() {
   return (
@@ -96,6 +98,11 @@ function EnTeteProfil({
         ) : (
           "[Bannière]"
         )}
+
+        {/* Réseaux sociaux : seuls les liens remplis s'affichent */}
+        <div className="absolute inset-x-0 bottom-4 mx-auto flex max-w-6xl justify-end px-6">
+          <IconesReseaux reseaux={utilisateur.reseaux} nomComplet={nomComplet} />
+        </div>
       </div>
 
       <div className="mx-auto flex max-w-6xl flex-col gap-6 px-6 pb-8 sm:flex-row sm:items-end">
@@ -126,6 +133,7 @@ function EnTeteProfil({
               </span>
             )}
           </div>
+          {utilisateur.bio && <p className="max-w-xl">{utilisateur.bio}</p>}
           <p>
             {utilisateur.iut.nom} · {utilisateur.iut.ville}
           </p>
@@ -136,10 +144,7 @@ function EnTeteProfil({
 
         {/* Actions */}
         <div className="flex gap-3">
-          {/* TODO : page /profil/modifier */}
-          <button type="button" className="rounded-full border px-5 py-2 text-sm font-medium">
-            Modifier mon profil
-          </button>
+          <ModifierProfil utilisateur={utilisateur} />
           <Link
             href="/soumettre"
             className="rounded-full border px-5 py-2 text-sm font-medium"

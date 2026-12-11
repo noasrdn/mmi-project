@@ -1,6 +1,9 @@
 
 import { db } from "@/lib/db";
 import type { Prisma } from "@/app/generated/prisma/client";
+import { reseaux, type Reseau } from "@/lib/reseaux";
+
+export type { Reseau };
 
 // ---------- Types utilisés par les composants ----------
 
@@ -30,6 +33,8 @@ export type Utilisateur = Auteur & {
   email: string;
   role: "ETUDIANT" | "ADMIN";
   creeLe: string;
+  bio?: string;
+  reseaux: Partial<Record<Reseau, string>>; // seuls les liens remplis
 };
 
 export type Media = {
@@ -252,6 +257,10 @@ export async function getUtilisateurConnecte(): Promise<Utilisateur | null> {
     banniere: utilisateur.banniere ?? undefined,
     photo: utilisateur.photo ?? undefined,
     creeLe: utilisateur.creeLe.toISOString(),
+    bio: utilisateur.bio ?? undefined,
+    reseaux: Object.fromEntries(
+      reseaux.flatMap((r) => (utilisateur[r] ? [[r, utilisateur[r]]] : [])),
+    ),
     iut: {
       id: utilisateur.iut.id,
       nom: utilisateur.iut.nom,
