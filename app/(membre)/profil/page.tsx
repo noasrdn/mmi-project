@@ -12,6 +12,7 @@ import {
   type Projet,
 } from "@/lib/data";
 import ModifierProfil from "./ModifierProfil";
+import DeconnexionButton from "./DeconnexionButton";
 
 export default function PageProfil() {
   return (
@@ -151,6 +152,17 @@ function EnTeteProfil({
           >
             + Nouveau projet
           </Link>
+          <div className="flex flex-wrap gap-3">
+          <ModifierProfil utilisateur={utilisateur} />
+          <Link
+          href="/soumettre"
+          className="rounded-full border px-5 py-2 text-sm font-medium"
+          >
+    + Nouveau projet
+  </Link>
+
+  <DeconnexionButton />
+</div>
         </div>
       </div>
 

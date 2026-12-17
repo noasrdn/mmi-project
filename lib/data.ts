@@ -2,6 +2,8 @@
 import { db } from "@/lib/db";
 import type { Prisma } from "@/app/generated/prisma/client";
 import { reseaux, type Reseau } from "@/lib/reseaux";
+import { auth } from "@/lib/auth";
+import { headers } from "next/headers";
 
 export type { Reseau };
 
@@ -240,11 +242,17 @@ export async function getIuts(): Promise<Iut[]> {
 
 // TODO S5 : renvoyer l'utilisateur de la session (cookie) au lieu du premier étudiant
 export async function getUtilisateurConnecte(): Promise<Utilisateur | null> {
-  const utilisateur = await db.utilisateur.findFirst({
-    where: { role: "ETUDIANT" },
-    include: { iut: true },
-    orderBy: { creeLe: "asc" },
+  const session = await auth.api.getSession({
+    headers: await headers(),
   });
+
+  if (!session?.user?.id) return null;
+
+  const utilisateur = await db.utilisateur.findUnique({
+    where: { id: session.user.id },
+    include: { iut: true },
+  });
+
   if (!utilisateur) return null;
 
   return {
