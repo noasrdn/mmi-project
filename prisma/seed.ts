@@ -22,11 +22,53 @@ async function main() {
   const motDePasseHash = await bcrypt.hash("motdepasse123", 10);
 
   // ----- Référentiels -----
-  const [dijon, toulouse, lyon] = await Promise.all([
-    prisma.iut.create({ data: { nom: "IUT de Dijon", ville: "Dijon" } }),
-    prisma.iut.create({ data: { nom: "IUT de Toulouse", ville: "Toulouse" } }),
-    prisma.iut.create({ data: { nom: "IUT Lyon 1", ville: "Lyon" } }),
-  ]);
+  
+  // ----- Référentiels : les 33 sites proposant le BUT MMI -----
+
+  const listeIuts = [
+    { nom: "IUT 1 Grenoble", ville: "Saint-Martin-d'Hères" },
+    { nom: "IUT de Chambéry", ville: "Le Bourget-du-Lac" },
+    { nom: "IUT Clermont Auvergne - Site de Vichy", ville: "Vichy" },
+    { nom: "IUT Clermont Auvergne - Site du Puy", ville: "Le Puy-en-Velay" },
+    { nom: "IUT de Dijon", ville: "Dijon" },
+    { nom: "IUT Nord Franche-Comté - Site de Montbéliard", ville: "Montbéliard" },
+    { nom: "IUT de Lannion", ville: "Lannion" },
+    { nom: "IUT de Blois", ville: "Blois" },
+    { nom: "IUT de Corte", ville: "Corte" },
+    { nom: "IUT Nancy-Charlemagne", ville: "Nancy" },
+    { nom: "IUT de Mulhouse", ville: "Mulhouse" },
+    { nom: "IUT de Haguenau", ville: "Haguenau" },
+    { nom: "IUT de Troyes", ville: "Troyes" },
+    { nom: "IUT de Saint-Dié", ville: "Saint-Dié-des-Vosges" },
+    { nom: "IUT de la Guadeloupe - Campus de Saint-Claude", ville: "Saint-Claude" },
+    { nom: "IUT de Lens", ville: "Lens" },
+    { nom: "IUT de Bobigny", ville: "Bobigny" },
+    { nom: "IUT de Marne-la-Vallée", ville: "Champs-sur-Marne" },
+    { nom: "IUT de Cergy-Pontoise - Site de Sarcelles", ville: "Sarcelles" },
+    { nom: "IUT de Vélizy", ville: "Vélizy-Villacoublay" },
+    { nom: "IUT de Sénart/Fontainebleau - Site Sénart", ville: "Lieusaint" },
+    { nom: "IUT de Marne-la-Vallée - Antenne de Meaux", ville: "Meaux" },
+    { nom: "IUT de Rouen - Site d'Elbeuf", ville: "Elbeuf" },
+    { nom: "IUT Grand Ouest Normandie - Site de Saint-Lô", ville: "Saint-Lô" },
+    { nom: "IUT Bordeaux Montaigne", ville: "Bordeaux" },
+    { nom: "IUT d'Angoulême", ville: "Angoulême" },
+    { nom: "IUT du Limousin - Site de Limoges", ville: "Limoges" },
+    { nom: "IUT de Béziers", ville: "Béziers" },
+    { nom: "IUT de Toulouse - Antenne de Castres", ville: "Castres" },
+    { nom: "IUT de Tarbes", ville: "Tarbes" },
+    { nom: "IUT de Laval", ville: "Laval" },
+    { nom: "IUT d'Aix-Marseille - Site d'Arles", ville: "Arles" },
+    { nom: "IUT de Toulon - Antenne de Toulon", ville: "Toulon" },
+  ];
+
+  const iuts = await Promise.all(
+    listeIuts.map((iut) => prisma.iut.create({ data: iut })),
+  );
+
+  const dijon = iuts.find((iut) => iut.ville === "Dijon")!;
+  const castres = iuts.find((iut) => iut.ville === "Castres")!;
+  const grenoble = iuts.find((iut) => iut.ville === "Saint-Martin-d'Hères")!;
+
 
   const noms = [
     "Design graphique",
@@ -68,7 +110,7 @@ async function main() {
       nom: "Bernard",
       prenom: "Lucas",
       verifie: true,
-      iutId: toulouse.id,
+      iutId: castres.id,
     },
   });
   const ines = await prisma.utilisateur.create({
@@ -78,7 +120,7 @@ async function main() {
       nom: "Petit",
       prenom: "Inès",
       verifie: false,
-      iutId: lyon.id,
+      iutId: grenoble.id,
     },
   });
 
