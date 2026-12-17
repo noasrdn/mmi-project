@@ -7,6 +7,7 @@ import { upload } from "@vercel/blob/client";
 import {
   modifierProjet,
   supprimerMedia,
+  supprimerProjet,
 } from "./actions";
 import type { ProjectActionState } from "@/lib/schemas";
 
@@ -115,10 +116,16 @@ export default function FormulaireModification({
   const [erreurFichiers, setErreurFichiers] = useState("");
   const [uploadMessage, setUploadMessage] = useState("");
   const [uploadPending, setUploadPending] = useState(false);
+
   const [mediaEnSuppression, setMediaEnSuppression] = useState<string | null>(
     null,
   );
   const [messageSuppression, setMessageSuppression] = useState("");
+
+  const [suppressionProjetPending, setSuppressionProjetPending] =
+    useState(false);
+  const [messageSuppressionProjet, setMessageSuppressionProjet] =
+    useState("");
 
   const currentYear = new Date().getFullYear();
 
@@ -180,9 +187,11 @@ export default function FormulaireModification({
 
         if (!annule) {
           setUploadMessage("Tous les fichiers ont été envoyés !");
+
           if (fichiersRef.current) {
             fichiersRef.current.value = "";
           }
+
           router.refresh();
         }
       } catch (erreur) {
@@ -243,6 +252,38 @@ export default function FormulaireModification({
     }
   }
 
+  async function gererSuppressionProjet() {
+    const confirmation = window.confirm(
+      "Attention ! Veux-tu vraiment supprimer définitivement ce projet ? Cette action est irréversible.",
+    );
+
+    if (!confirmation) {
+      return;
+    }
+
+    setSuppressionProjetPending(true);
+    setMessageSuppressionProjet("");
+
+    try {
+      const resultat = await supprimerProjet(projet.id);
+
+      if (resultat.success) {
+        router.push("/profil");
+        router.refresh();
+        return;
+      }
+
+      setMessageSuppressionProjet(resultat.message);
+    } catch (erreur) {
+      console.error("Erreur lors de la suppression du projet :", erreur);
+      setMessageSuppressionProjet(
+        "Une erreur est survenue pendant la suppression.",
+      );
+    }
+
+    setSuppressionProjetPending(false);
+  }
+
   return (
     <main className="mx-auto max-w-4xl space-y-8 px-6 py-12">
       <header className="space-y-3">
@@ -277,6 +318,7 @@ export default function FormulaireModification({
           <label htmlFor="title" className="block font-medium">
             Titre du projet *
           </label>
+
           <input
             id="title"
             name="title"
@@ -287,6 +329,7 @@ export default function FormulaireModification({
             defaultValue={projet.titre}
             className="w-full rounded-lg border border-black/20 bg-transparent p-3 dark:border-white/20"
           />
+
           {state.errors?.title && (
             <p className="text-sm text-red-600">
               {state.errors.title[0]}
@@ -298,6 +341,7 @@ export default function FormulaireModification({
           <label htmlFor="description" className="block font-medium">
             Description *
           </label>
+
           <textarea
             id="description"
             name="description"
@@ -308,6 +352,7 @@ export default function FormulaireModification({
             defaultValue={projet.description}
             className="w-full rounded-lg border border-black/20 bg-transparent p-3 dark:border-white/20"
           />
+
           {state.errors?.description && (
             <p className="text-sm text-red-600">
               {state.errors.description[0]}
@@ -319,6 +364,7 @@ export default function FormulaireModification({
           <label htmlFor="year" className="block font-medium">
             Année de réalisation *
           </label>
+
           <input
             id="year"
             name="year"
@@ -329,6 +375,7 @@ export default function FormulaireModification({
             defaultValue={projet.annee}
             className="w-full rounded-lg border border-black/20 bg-transparent p-3 dark:border-white/20"
           />
+
           {state.errors?.year && (
             <p className="text-sm text-red-600">
               {state.errors.year[0]}
@@ -340,6 +387,7 @@ export default function FormulaireModification({
           <label htmlFor="domain" className="block font-medium">
             Domaine *
           </label>
+
           <select
             id="domain"
             name="domain"
@@ -348,12 +396,14 @@ export default function FormulaireModification({
             className="w-full rounded-lg border border-black/20 bg-transparent p-3 dark:border-white/20"
           >
             <option value="">Choisir un domaine</option>
+
             {domaines.map((domaine) => (
               <option key={domaine.id} value={domaine.id}>
                 {domaine.nom}
               </option>
             ))}
           </select>
+
           {state.errors?.domain && (
             <p className="text-sm text-red-600">
               {state.errors.domain[0]}
@@ -417,7 +467,9 @@ export default function FormulaireModification({
                       rel="noopener noreferrer"
                       className="block rounded-lg border border-black/10 p-5 text-center underline dark:border-white/10"
                     >
-                      <span className="font-medium">Ouvrir le PDF ↗</span>
+                      <span className="font-medium">
+                        Ouvrir le PDF ↗
+                      </span>
                     </a>
                   )}
 
@@ -486,7 +538,7 @@ export default function FormulaireModification({
 
         <button
           type="submit"
-          disabled={pending || uploadPending}
+          disabled={pending || uploadPending || suppressionProjetPending}
           className="w-full rounded-lg bg-foreground px-6 py-3 font-medium text-background transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {pending
@@ -495,6 +547,36 @@ export default function FormulaireModification({
               ? "Envoi des médias…"
               : "Enregistrer les modifications"}
         </button>
+
+        <div className="border-t border-red-500/30 pt-6">
+          <h2 className="mb-2 text-lg font-semibold text-red-600">
+            Zone dangereuse
+          </h2>
+
+          <p className="mb-4 text-sm opacity-70">
+            La suppression du projet est définitive. Les médias,
+            commentaires et favoris associés seront également supprimés.
+          </p>
+
+          {messageSuppressionProjet && (
+            <p className="mb-3 text-sm text-red-600" role="alert">
+              {messageSuppressionProjet}
+            </p>
+          )}
+
+          <button
+            type="button"
+            onClick={gererSuppressionProjet}
+            disabled={
+              suppressionProjetPending || uploadPending || pending
+            }
+            className="rounded-lg border border-red-500 px-5 py-3 text-sm font-medium text-red-600 transition-colors hover:bg-red-500/10 disabled:opacity-50"
+          >
+            {suppressionProjetPending
+              ? "Suppression en cours…"
+              : "Supprimer définitivement mon projet"}
+          </button>
+        </div>
       </form>
     </main>
   );

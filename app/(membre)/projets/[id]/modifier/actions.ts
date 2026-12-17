@@ -128,3 +128,65 @@ export async function supprimerMedia(mediaId: string, projectId: string) {
     };
   }
 }
+
+
+export async function supprimerProjet(projectId: string) {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session?.user?.id) {
+    return {
+      success: false,
+      message: "Tu dois être connecté.",
+    };
+  }
+
+  try {
+    const projet = await db.projet.findFirst({
+      where: {
+        id: projectId,
+        auteurId: session.user.id,
+      },
+      include: {
+        medias: true,
+      },
+    });
+
+    if (!projet) {
+      return {
+        success: false,
+        message: "Projet introuvable ou accès refusé.",
+      };
+    }
+
+    // Supprimer les fichiers de Vercel Blob s'il y en a.
+    const urls = projet.medias.map((media) => media.url);
+
+    if (urls.length > 0) {
+      await del(urls);
+    }
+
+    // Supprimer le projet et ses relations en cascade dans Neon.
+    await db.projet.delete({
+      where: {
+        id: projet.id,
+      },
+    });
+
+    revalidatePath("/");
+    revalidatePath(`/projets/${projectId}`);
+
+    return {
+      success: true,
+      message: "Ton projet a bien été supprimé.",
+    };
+  } catch (erreur) {
+    console.error("Erreur lors de la suppression du projet :", erreur);
+
+    return {
+      success: false,
+      message: "Impossible de supprimer ce projet. Réessaie.",
+    };
+  }
+}
