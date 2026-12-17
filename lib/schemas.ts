@@ -26,9 +26,10 @@ export const projetSchema = z.object({
     .int("L'année doit être un nombre entier.")
     .min(2000, "L'année doit être supérieure ou égale à 2000.")
     .max(anneeMax, `L'année ne peut pas dépasser ${anneeMax}.`),
-  domain: z.enum(domaines, { message: "Choisis un domaine." }),
-  demoUrl: z.string().trim().url("Lien invalide.").or(z.literal("")),
-  codeUrl: z.string().trim().url("Lien invalide.").or(z.literal("")),
+  domain: z
+  .string()
+  .trim()
+  .min(1, "Choisis un domaine."),
   commentsEnabled: z.boolean(),
 });
 
@@ -37,6 +38,7 @@ export type ProjectActionState = {
     Record<keyof z.infer<typeof projetSchema>, string[]>
   >;
   message?: string;
+  projectId?: string;
 };
 
 // ---------- Profil ----------

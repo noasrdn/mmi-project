@@ -39,10 +39,10 @@ export type Utilisateur = Auteur & {
   reseaux: Partial<Record<Reseau, string>>; // seuls les liens remplis
 };
 
-export type Media = {
+type Media = {
   id: string;
   url: string;
-  type: "IMAGE" | "VIDEO";
+  type: "IMAGE" | "VIDEO" | "PDF";
 };
 
 export type Commentaire = {
